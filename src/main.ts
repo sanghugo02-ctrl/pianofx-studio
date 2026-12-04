@@ -108,9 +108,12 @@ function bootstrap(): void {
   // Register Service Worker for offline PWA support
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {
-        // Ignore registration issues on insecure or non-SW contexts
-      });
+      navigator.serviceWorker
+        .register('./sw.js')
+        .then((reg) => reg.update().catch(() => undefined))
+        .catch(() => {
+          // Ignore registration issues on insecure or non-SW contexts
+        });
     });
   }
 }

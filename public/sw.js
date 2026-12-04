@@ -1,10 +1,12 @@
-const CACHE_NAME = 'pianofx-studio-v1';
+const CACHE_NAME = 'pianofx-studio-v2';
 const SHELL_URLS = [
   './',
   './index.html',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png',
   './icons/favicon.svg'
 ];
 
@@ -38,6 +40,22 @@ self.addEventListener('fetch', (event) => {
           return res;
         })
         .catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
+  // Always prefer network for manifest.json so PWA updates are never stale
+  if (url.pathname.endsWith('/manifest.json')) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./manifest.json', copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match('./manifest.json'))
     );
     return;
   }

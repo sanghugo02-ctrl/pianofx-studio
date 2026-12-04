@@ -26,6 +26,11 @@ interface WakeLockSentinelLike {
   addEventListener(type: string, listener: () => void): void;
 }
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 export class PianoUI {
   private root: HTMLElement;
   private engine: PianoEngine;
@@ -56,7 +61,9 @@ export class PianoUI {
   private midiLabel!: HTMLElement;
   private bleBtn!: HTMLButtonElement;
   private soundBtn!: HTMLButtonElement;
+  private installBtn!: HTMLButtonElement;
   private fullscreenBtn!: HTMLButtonElement;
+  private deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
   private toastContainer!: HTMLElement;
   private dropOverlay!: HTMLElement;
 
@@ -139,6 +146,7 @@ export class PianoUI {
           </div>
 
           <div class="tb-group" style="margin-left:auto">
+            <button class="btn primary" id="install-btn" hidden title="Installer l'application sur l'écran d'accueil">📲 Installer</button>
             <button class="btn icon-only" id="settings-btn" title="Réglages">⚙</button>
             <button class="btn icon-only" id="fullscreen-btn" title="Plein écran">⛶</button>
             <button class="btn icon-only" id="collapse-btn" title="Masquer la barre">▲</button>
@@ -253,6 +261,7 @@ export class PianoUI {
     this.midiLabel = this.q('#midi-label');
     this.bleBtn = this.q('#ble-btn');
     this.soundBtn = this.q('#sound-btn');
+    this.installBtn = this.q('#install-btn');
     this.fullscreenBtn = this.q('#fullscreen-btn');
     this.toastContainer = this.q('#toast-container');
     this.dropOverlay = this.q('#drop-overlay');
@@ -515,6 +524,40 @@ export class PianoUI {
 
     this.showFpsChk.addEventListener('change', () => {
       this.engine.updateSettings({ showFps: this.showFpsChk.checked });
+    });
+
+    // PWA native install prompt
+    const isStandalone =
+      window.matchMedia('(display-mode: fullscreen)').matches ||
+      window.matchMedia('(display-mode: standalone)').matches;
+    if (!isStandalone) {
+      window.addEventListener('beforeinstallprompt', (e: Event) => {
+        e.preventDefault();
+        this.deferredInstallPrompt = e as BeforeInstallPromptEvent;
+        this.installBtn.hidden = false;
+      });
+    }
+
+    this.installBtn.addEventListener('click', async () => {
+      const promptEv = this.deferredInstallPrompt;
+      if (!promptEv) return;
+      this.deferredInstallPrompt = null;
+      this.installBtn.hidden = true;
+      try {
+        await promptEv.prompt();
+        const choice = await promptEv.userChoice;
+        if (choice.outcome === 'accepted') {
+          this.showToast('Installation de PianoFX Studio lancée !', 'success');
+        }
+      } catch {
+        this.showToast("Impossible d'ouvrir la boîte d'installation.", 'warning');
+      }
+    });
+
+    window.addEventListener('appinstalled', () => {
+      this.deferredInstallPrompt = null;
+      this.installBtn.hidden = true;
+      this.showToast('PianoFX Studio installé avec succès !', 'success');
     });
 
     // Drag-and-drop .mid files
