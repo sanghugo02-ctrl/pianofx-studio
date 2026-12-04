@@ -7,8 +7,11 @@ import type {
   EngineSnapshot,
   MidiSource,
   ParsedSong,
-  SongNote
+  SongNote,
+  YoutubeAlignment,
+  YoutubeVideoItem
 } from './types';
+import type { YoutubePlayerController } from './youtubePlayer';
 
 export interface EngineCallbacks {
   onSnapshot: (snapshot: EngineSnapshot) => void;
@@ -46,6 +49,10 @@ export class PianoEngine {
   private fps = 60;
   private lastUiEmitMs = 0;
 
+  private youtubePlayer: YoutubePlayerController | null = null;
+  private activeYoutubeItem: YoutubeVideoItem | null = null;
+  private youtubeDuration = 0;
+
   constructor(
     renderer: PianoRenderer,
     audio: PianoAudio,
@@ -71,6 +78,10 @@ export class PianoEngine {
 
     this.settings = { ...this.settings, ...partial };
     this.audio.setEnabled(this.settings.soundEnabled);
+
+    if (partial.playbackSpeed !== undefined && this.activeYoutubeItem && this.youtubePlayer) {
+      this.youtubePlayer.setPlaybackRate(this.settings.playbackSpeed);
+    }
 
     if (
       this.song &&
@@ -98,7 +109,55 @@ export class PianoEngine {
     }
   }
 
+  public attachYoutubePlayer(controller: YoutubePlayerController): void {
+    this.youtubePlayer = controller;
+  }
+
+  public isYoutubeActive(): boolean {
+    return this.activeYoutubeItem !== null;
+  }
+
+  public getActiveYoutubeItem(): YoutubeVideoItem | null {
+    return this.activeYoutubeItem;
+  }
+
+  public updateYoutubeAlignment(alignment: YoutubeAlignment): void {
+    if (!this.activeYoutubeItem || !this.youtubePlayer) return;
+    this.activeYoutubeItem.alignment = { ...alignment };
+    this.youtubePlayer.setAlignment(alignment);
+  }
+
+  public async loadYoutubeVideo(item: YoutubeVideoItem): Promise<void> {
+    if (!this.youtubePlayer) return;
+    this.activeYoutubeItem = item;
+    this.youtubeDuration = 0;
+    this.songTime = 0;
+    this.loopA = null;
+    this.loopB = null;
+    this.isPlaying = false;
+    this.isWaiting = false;
+    this.waitingPitches.clear();
+    this.stopAutoSoundingNotes();
+    this.audio.allNotesOff();
+    this.renderer.clearTransientEffects();
+    this.renderer.setVideoBackdropActive(true);
+    this.youtubePlayer.setKeyboardTopPx(this.renderer.getKeyboardTopPx());
+    this.youtubePlayer.setPlaybackRate(this.settings.playbackSpeed);
+    await this.youtubePlayer.loadVideo(item.videoId, item.alignment);
+    this.emitSnapshot(true);
+  }
+
+  public exitYoutubeMode(): void {
+    if (!this.activeYoutubeItem) return;
+    this.activeYoutubeItem = null;
+    this.youtubeDuration = 0;
+    this.youtubePlayer?.unload();
+    this.renderer.setVideoBackdropActive(false);
+    this.emitSnapshot(true);
+  }
+
   public loadSong(song: ParsedSong): void {
+    this.exitYoutubeMode();
     this.song = song;
     this.loopA = null;
     this.loopB = null;
@@ -151,6 +210,14 @@ export class PianoEngine {
   }
 
   public play(): void {
+    if (this.activeYoutubeItem && this.youtubePlayer) {
+      this.audio.unlock();
+      this.youtubePlayer.setPlaybackRate(this.settings.playbackSpeed);
+      this.youtubePlayer.play();
+      this.isPlaying = true;
+      this.emitSnapshot(true);
+      return;
+    }
     if (!this.song || this.settings.playMode === 'free') return;
     this.audio.unlock();
     if (this.songTime >= this.song.duration - 0.05) {
@@ -161,6 +228,12 @@ export class PianoEngine {
   }
 
   public pause(): void {
+    if (this.activeYoutubeItem && this.youtubePlayer) {
+      this.youtubePlayer.pause();
+      this.isPlaying = false;
+      this.emitSnapshot(true);
+      return;
+    }
     this.isPlaying = false;
     this.stopAutoSoundingNotes();
     this.audio.allNotesOff();
@@ -182,6 +255,14 @@ export class PianoEngine {
   }
 
   public seek(timeSec: number): void {
+    if (this.activeYoutubeItem && this.youtubePlayer) {
+      const dur = this.youtubePlayer.getDuration() || this.youtubeDuration;
+      const clamped = Math.max(0, dur > 0 ? Math.min(dur, timeSec) : timeSec);
+      this.songTime = clamped;
+      this.youtubePlayer.seekTo(clamped);
+      this.emitSnapshot(true);
+      return;
+    }
     if (!this.song) return;
     const clamped = Math.max(0, Math.min(this.song.duration, timeSec));
     this.songTime = clamped;
@@ -198,9 +279,25 @@ export class PianoEngine {
     this.emitSnapshot(true);
   }
 
+  public syncYoutubeExternalState(playing: boolean): void {
+    if (!this.activeYoutubeItem) return;
+    if (this.isPlaying !== playing) {
+      this.isPlaying = playing;
+      this.emitSnapshot(true);
+    }
+  }
+
+  private getCurrentDuration(): number {
+    if (this.activeYoutubeItem) {
+      return this.youtubeDuration || this.youtubePlayer?.getDuration() || 0;
+    }
+    return this.song?.duration ?? 0;
+  }
+
   public setLoopA(): number | null {
-    if (!this.song) return null;
-    this.loopA = Math.max(0, Math.min(this.song.duration - 0.2, this.songTime));
+    const dur = this.getCurrentDuration();
+    if (dur <= 0.2) return null;
+    this.loopA = Math.max(0, Math.min(dur - 0.2, this.songTime));
     if (this.loopB !== null && this.loopB <= this.loopA + 0.2) {
       this.loopB = null;
     }
@@ -209,8 +306,9 @@ export class PianoEngine {
   }
 
   public setLoopB(): number | null {
-    if (!this.song) return null;
-    const candidate = Math.max(0.2, Math.min(this.song.duration, this.songTime));
+    const dur = this.getCurrentDuration();
+    if (dur <= 0.2) return null;
+    const candidate = Math.max(0.2, Math.min(dur, this.songTime));
     if (this.loopA === null) {
       this.loopA = 0;
     }
@@ -343,6 +441,19 @@ export class PianoEngine {
   }
 
   private stepSimulation(dt: number, _nowMs: number): void {
+    if (this.activeYoutubeItem && this.youtubePlayer) {
+      this.youtubePlayer.setKeyboardTopPx(this.renderer.getKeyboardTopPx());
+      this.songTime = this.youtubePlayer.getCurrentTime();
+      const d = this.youtubePlayer.getDuration();
+      if (d > 0) this.youtubeDuration = d;
+      this.isPlaying = this.youtubePlayer.isPlaying();
+      if (this.loopA !== null && this.loopB !== null && this.songTime >= this.loopB) {
+        this.youtubePlayer.seekTo(this.loopA);
+        this.songTime = this.loopA;
+      }
+      return;
+    }
+
     if (!this.song || !this.isPlaying || this.settings.playMode === 'free') {
       return;
     }
@@ -477,7 +588,7 @@ export class PianoEngine {
   private renderFrame(dt: number, nowMs: number): void {
     // Collect active notes at songTime for Demo mode / Wait accompaniment glow
     const songActiveNotes: SongNote[] = [];
-    if (this.song && this.settings.playMode !== 'free') {
+    if (!this.activeYoutubeItem && this.song && this.settings.playMode !== 'free') {
       const t = this.songTime;
       for (const note of this.song.notes) {
         if (note.startTime > t) break;
@@ -517,7 +628,7 @@ export class PianoEngine {
   }
 
   public getSnapshot(): EngineSnapshot {
-    const duration = this.song?.duration ?? 0;
+    const duration = this.getCurrentDuration();
     return {
       songTime: this.songTime,
       duration,
@@ -527,7 +638,8 @@ export class PianoEngine {
       loopA: this.loopA,
       loopB: this.loopB,
       fps: this.fps,
-      progressRatio: duration > 0 ? Math.max(0, Math.min(1, this.songTime / duration)) : 0
+      progressRatio: duration > 0 ? Math.max(0, Math.min(1, this.songTime / duration)) : 0,
+      youtubeActive: this.activeYoutubeItem !== null
     };
   }
 

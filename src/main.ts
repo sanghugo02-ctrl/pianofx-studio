@@ -7,11 +7,15 @@ import { parseMidiBuffer } from './midiParser';
 import { PianoRenderer } from './renderer';
 import type { AppSettings, MidiStatus } from './types';
 import { PianoUI } from './ui';
+import { registerHeadlessScanner } from './videoScanner';
+import { YoutubePlayerController } from './youtubePlayer';
 
 function bootstrap(): void {
+  registerHeadlessScanner();
   const canvas = document.getElementById('piano-canvas') as HTMLCanvasElement | null;
   const uiRoot = document.getElementById('ui-root');
-  if (!canvas || !uiRoot) {
+  const youtubeStage = document.getElementById('youtube-stage');
+  if (!canvas || !uiRoot || !youtubeStage) {
     throw new Error('Conteneurs DOM introuvables.');
   }
 
@@ -80,6 +84,16 @@ function bootstrap(): void {
 
   ui = new PianoUI(uiRoot, engine, midiInput);
 
+  const ytController = new YoutubePlayerController(youtubeStage, {
+    onStateChange: (playing) => {
+      engine.syncYoutubeExternalState(playing);
+    },
+    onError: (msg) => {
+      ui?.showToast(msg, 'error');
+    }
+  });
+  engine.attachYoutubePlayer(ytController);
+
   // Load default demo song
   const defaultDemo = DEMO_SONGS[0];
   const parsedDemo = parseMidiBuffer(
@@ -91,6 +105,7 @@ function bootstrap(): void {
     defaultDemo.subtitle
   );
   engine.loadSong(parsedDemo);
+  void ui.loadSavedLibrary();
 
   // Attach input listeners
   midiInput.attachCanvasPointerEvents(canvas, renderer);

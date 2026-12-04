@@ -123,11 +123,12 @@ export class PianoRenderer {
   private strikeBoostMs = new Map<number, number>();
   private wrongKeyFlashes: WrongKeyFlash[] = [];
   private prevActiveSongNoteIds = new Set<number>();
+  private videoBackdropActive = false;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     // IMPORTANT: Do NOT pass desynchronized: true so Chrome Android keeps DOM toolbar layered cleanly above Canvas
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d', { alpha: true });
     if (!ctx) {
       throw new Error('Impossible d’initialiser le contexte Canvas 2D.');
     }
@@ -340,6 +341,14 @@ export class PianoRenderer {
     else p.spriteIndex = useAmber ? 3 : 2; // subtle coral/amber
   }
 
+  public getKeyboardTopPx(): number {
+    return this.getKeyboardTopY();
+  }
+
+  public setVideoBackdropActive(active: boolean): void {
+    this.videoBackdropActive = active;
+  }
+
   private getKeyboardHeight(): number {
     return Math.max(106, Math.min(180, Math.round(this.height * 0.185)));
   }
@@ -349,7 +358,13 @@ export class PianoRenderer {
   }
 
   private updateCameraTargets(song: ParsedSong | null, settings: AppSettings): void {
-    if (!song || !settings.autoZoom || settings.playMode === 'free' || song.notes.length === 0) {
+    if (
+      this.videoBackdropActive ||
+      !song ||
+      !settings.autoZoom ||
+      settings.playMode === 'free' ||
+      song.notes.length === 0
+    ) {
       this.targetStartUnit = 0;
       this.targetEndUnit = WHITE_KEYS_COUNT;
       return;
@@ -468,15 +483,18 @@ export class PianoRenderer {
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    // 1. Pure black background
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, height);
-
     const kbTop = this.getKeyboardTopY();
     const kbHeight = this.getKeyboardHeight();
 
-    // 2. Subtle vertical octave / reference grid lines (C and F)
-    this.renderReferenceGrid(ctx, kbTop);
+    // 1. Background: transparent above keyboard when YouTube backdrop is active, else pure black
+    if (this.videoBackdropActive) {
+      ctx.clearRect(0, 0, width, height);
+    } else {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, width, height);
+      // 2. Subtle vertical octave / reference grid lines (C and F)
+      this.renderReferenceGrid(ctx, kbTop);
+    }
 
     // Track newly impacting song notes for initial burst & bloom
     const currentSongNoteIds = new Set<number>();
@@ -513,9 +531,9 @@ export class PianoRenderer {
       });
     }
 
-    // 3. Falling neon note bars (when not in Free Play)
+    // 3. Falling neon note bars (when not in Free Play or YouTube video mode)
     const pixelsPerSecond = 260 * settings.fallSpeed;
-    if (song && settings.playMode !== 'free') {
+    if (song && !this.videoBackdropActive && settings.playMode !== 'free') {
       this.renderLoopMarkers(ctx, kbTop, songTime, pixelsPerSecond, loopA, loopB);
       this.renderFallingBars(ctx, song, songTime, kbTop, pixelsPerSecond, settings, nowMs);
     }

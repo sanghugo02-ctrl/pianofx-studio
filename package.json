@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "import-youtube": "node scripts/importYoutube.mjs"
   },
   "dependencies": {
     "@tonejs/midi": "^2.0.28"

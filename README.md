@@ -14,7 +14,24 @@ Application Web progressive (PWA) d'apprentissage du piano inspirée de l'esthé
 - **Connectivité Roland FP-10 complète** :
   - **USB MIDI** (reconnexion à chaud, filtrage *Active Sensing* `0xFE`).
   - **Bluetooth MIDI (BLE-MIDI 1.0)** avec décodage complet des paquets (*running status*, accords, *Note On vel=0*, pédale *Sustain CC 64*).
-- **Confort de pratique** : 3 morceaux démo embarqués, import `.mid` (bouton ou glisser-déposer), vitesse `25 % – 150 %`, boucle `A–B`, travail Main droite / Main gauche (point de séparation réglable), zoom auto sur les octaves du morceau, **Screen Wake Lock API** anti-mise en veille, et coupure automatique du synthé interne lors de la détection du piano.
+- **Confort de pratique** : 3 morceaux démo embarqués, import `.mid` (bouton ou glisser-déposer), **lecteur YouTube intégré + extracteur optique vidéo (`.mp4` / YouTube) → Mode Attente**, vitesse `25 % – 150 %`, boucle `A–B`, travail Main droite / Main gauche (point de séparation réglable), zoom auto sur les octaves du morceau, **Screen Wake Lock API** anti-mise en veille, et coupure automatique du synthé interne lors de la détection du piano.
+
+---
+
+## Ajouter une vidéo YouTube avec des touches qui défilent
+
+### Méthode 1 — Directement sur la tablette (Lecteur YouTube intégré)
+1. Appuie sur **`🎬 YouTube / Vidéo`** dans la barre supérieure.
+2. Colle le lien YouTube dans l'onglet **« Lien YouTube (Lecteur direct) »** et clique sur **Ajouter & Ouvrir**.
+3. Utilise **`📐 Calibrer`** pour ajuster la largeur, le centrage horizontal et masquer le clavier de la vidéo derrière ton clavier virtuel 88 touches réactif au Roland FP-10 (avec boucle `A–B` et vitesse réglable).
+
+### Méthode 2 — Extraire les notes vers le Mode Attente (`.mp4` ou outil PC)
+- **Dans l'application** : clique sur **`🎬 YouTube / Vidéo`** → onglet **« Convertir Vidéo → Mode Attente »**, choisis un fichier `.mp4`/`.webm`, place la ligne rouge juste au-dessus du clavier de la vidéo et lance l'extraction `.mid` (sauvegardée automatiquement dans la tablette).
+- **Depuis ton PC en 1 commande (directement depuis une URL YouTube)** :
+  ```bash
+  npm run import-youtube -- "https://www.youtube.com/watch?v=..." --push
+  ```
+  Le script télécharge la vidéo en local, extrait les notes vers `public/songs/`, met à jour le catalogue et pousse sur GitHub Pages pour que le morceau apparaisse automatiquement sur ta Xiaomi Pad 6 en Mode Attente !
 
 ---
 

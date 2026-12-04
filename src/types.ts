@@ -69,6 +69,36 @@ export interface AppSettings {
   showFps: boolean;
 }
 
+export interface YoutubeAlignment {
+  scale: number;
+  offsetX: number;
+  cropBottom: number;
+}
+
+export interface YoutubeVideoItem {
+  id: string;
+  videoId: string;
+  title: string;
+  url: string;
+  alignment: YoutubeAlignment;
+}
+
+export interface VideoScanOptions {
+  scanYRatio: number;
+  leftXRatio: number;
+  rightXRatio: number;
+  brightnessThreshold: number;
+  keyCount: 88 | 76 | 61;
+  splitPoint: number;
+}
+
+export interface CatalogSongEntry {
+  id: string;
+  title: string;
+  subtitle?: string;
+  file: string;
+}
+
 export interface EngineSnapshot {
   songTime: number;
   duration: number;
@@ -79,4 +109,5 @@ export interface EngineSnapshot {
   loopB: number | null;
   fps: number;
   progressRatio: number;
+  youtubeActive?: boolean;
 }
