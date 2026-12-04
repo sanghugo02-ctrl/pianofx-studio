@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#000000"/>
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#FFF0F3" stop-opacity="0.95"/>
+      <stop offset="35%" stop-color="#FF2A4B" stop-opacity="0.65"/>
+      <stop offset="100%" stop-color="#FF2A4B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bar1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF2A4B"/>
+      <stop offset="100%" stop-color="#FF8DA1"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="96" fill="url(#glow)"/>
+  <!-- Falling neon bars -->
+  <rect x="108" y="80" width="38" height="170" rx="12" fill="url(#bar1)"/>
+  <rect x="206" y="130" width="38" height="190" rx="12" fill="#FF2A4B"/>
+  <rect x="220" y="142" width="10" height="168" rx="5" fill="#FFF0F3" opacity="0.85"/>
+  <rect x="292" y="64" width="38" height="150" rx="12" fill="url(#bar1)"/>
+  <rect x="366" y="155" width="38" height="165" rx="12" fill="#FF2A4B"/>
+  <!-- Impact line -->
+  <rect x="48" y="328" width="416" height="5" rx="2.5" fill="#FF2A4B"/>
+  <rect x="48" y="329" width="416" height="2" rx="1" fill="#FFF0F3"/>
+  <!-- Piano keys -->
+  <g transform="translate(56, 336)">
+    <rect x="0" y="0" width="52" height="128" rx="6" fill="#F2F2F5"/>
+    <rect x="57" y="0" width="52" height="128" rx="6" fill="#F2F2F5"/>
+    <rect x="114" y="0" width="52" height="128" rx="6" fill="#FF2A4B"/>
+    <rect x="171" y="0" width="52" height="128" rx="6" fill="#F2F2F5"/>
+    <rect x="228" y="0" width="52" height="128" rx="6" fill="#F2F2F5"/>
+    <rect x="285" y="0" width="52" height="128" rx="6" fill="#FF2A4B"/>
+    <rect x="342" y="0" width="52" height="128" rx="6" fill="#F2F2F5"/>
+    <rect x="36" y="0" width="34" height="78" rx="4" fill="#121216"/>
+    <rect x="94" y="0" width="34" height="78" rx="4" fill="#121216"/>
+    <rect x="208" y="0" width="34" height="78" rx="4" fill="#121216"/>
+    <rect x="266" y="0" width="34" height="78" rx="4" fill="#121216"/>
+    <rect x="323" y="0" width="34" height="78" rx="4" fill="#121216"/>
+  </g>
+</svg>
