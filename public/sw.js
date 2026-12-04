@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pianofx-studio-v2';
+const CACHE_NAME = 'pianofx-studio-v3';
 const SHELL_URLS = [
   './',
   './index.html',

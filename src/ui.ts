@@ -532,7 +532,6 @@ export class PianoUI {
       window.matchMedia('(display-mode: standalone)').matches;
     if (!isStandalone) {
       window.addEventListener('beforeinstallprompt', (e: Event) => {
-        e.preventDefault();
         this.deferredInstallPrompt = e as BeforeInstallPromptEvent;
         this.installBtn.hidden = false;
       });

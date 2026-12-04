@@ -1,11 +1,10 @@
 {
-  "id": "./",
   "name": "PianoFX Studio",
   "short_name": "PianoFX",
   "description": "Application d'apprentissage du piano style Synthesia + PianoFX pour tablette et Roland FP-10.",
   "start_url": "./",
   "scope": "./",
-  "display": "fullscreen",
+  "display": "standalone",
   "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#000000",

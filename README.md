@@ -1,5 +1,7 @@
 # PianoFX Studio — Apprentissage Piano (PWA)
 
+> **Ouvrir l'application en ligne (HTTPS) :** **https://sanghugo02-ctrl.github.io/pianofx-studio/**
+
 Application Web progressive (PWA) d'apprentissage du piano inspirée de l'esthétique sombre et lumineuse **Synthesia + PianoFX** (*Toms Mucenieks / Mariage d'Amour*), optimisée pour une tablette **Xiaomi Pad 6** (écran jusqu'à **144 Hz**, mode paysage plein écran) et un piano numérique **Roland FP-10** (USB-B ou Bluetooth MIDI).
 
 ---
@@ -63,8 +65,8 @@ Un workflow GitHub Actions est déjà inclus dans [.github/workflows/deploy.yml]
 ## 3. Installer la PWA sur Xiaomi Pad 6 & connecter le Roland FP-10
 
 ### Installation sur la Xiaomi Pad 6
-1. Ouvrez **Google Chrome** sur la Xiaomi Pad 6 et allez sur votre URL GitHub Pages HTTPS.
-2. Appuyez sur le menu **`⋮`** en haut à droite de Chrome → **« Ajouter à l'écran d'accueil »** (ou **« Installer l'application »**).
+1. Ouvrez **Google Chrome** sur la Xiaomi Pad 6 et allez directement sur l'application (et **non** sur la page du dépôt `github.com`) : **https://sanghugo02-ctrl.github.io/pianofx-studio/**
+2. Appuyez sur **`📲 Installer`** dans l'application, ou sur le menu **`⋮`** en haut à droite de Chrome → **« Ajouter à l'écran d'accueil »** → **« Installer »**.
 3. Lancez **PianoFX** depuis l'écran d'accueil : la tablette s'ouvre en **mode paysage plein écran** sans barre d'adresse Chrome, et l'écran reste allumé grâce à la **Wake Lock API**.
 
 ### Connecter le Roland FP-10
